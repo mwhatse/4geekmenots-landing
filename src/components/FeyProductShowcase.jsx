@@ -25,6 +25,10 @@ const fmtUSD = (value) =>
   }).format(value);
 
 const getDisplayTitle = (title) => title?.split("|")[0]?.trim() || title;
+const isStationCodeDrop = (product) => {
+  const title = getDisplayTitle(product?.title);
+  return /^LOVE\s+[A-Z]{3}\b/i.test(title) && !/Ramp Life/i.test(title);
+};
 
 function FeyProductImage({ product }) {
   const fallbackImage = product.fallbackImage || product.image;
@@ -49,7 +53,10 @@ function FeyProductImage({ product }) {
 
 export function FeyProductShowcase({ products = [] }) {
   const featuredProducts = products
-    .filter((product) => product?.url && (product?.fallbackImage || product?.image))
+    .filter((product) =>
+      product?.url
+      && (product?.fallbackImage || product?.image)
+      && isStationCodeDrop(product))
     .slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -145,7 +152,10 @@ export function FeyProductShowcase({ products = [] }) {
         transition={{ duration: reduceMotion ? 0 : 0.72, ease: [0.16, 1, 0.3, 1] }}
       >
         <div className="fey-showcase-copy">
-          <span className="fey-showcase-label">Featured now</span>
+          <div className="fey-showcase-heading">
+            <h2 className="fey-showcase-label">New Drops!!</h2>
+            <p className="fey-showcase-subtitle">More added weekly</p>
+          </div>
           <AnimatePresence mode="wait" initial={false}>
             <m.div
               key={selectedProduct.id}

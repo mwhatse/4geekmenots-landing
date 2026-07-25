@@ -613,14 +613,27 @@ p {
   max-width: 420px;
 }
 
-.fey-showcase-label {
-  display: block;
+.fey-showcase-heading {
+  display: grid;
+  gap: 5px;
   margin-bottom: 26px;
+}
+
+.fey-showcase-label {
+  margin: 0;
   color: var(--accent);
   font-size: 0.72rem;
   font-weight: 850;
   letter-spacing: 0.12em;
+  line-height: 1.2;
   text-transform: uppercase;
+}
+
+.fey-showcase-subtitle {
+  margin: 0;
+  color: rgba(215, 221, 228, 0.64);
+  font-size: 0.78rem;
+  line-height: 1.3;
 }
 
 .fey-product-detail {
@@ -1562,7 +1575,7 @@ p {
     max-width: 620px;
   }
 
-  .fey-showcase-label {
+  .fey-showcase-heading {
     margin-bottom: 18px;
   }
 
