@@ -233,7 +233,7 @@ function CustomerPaths() {
               <p className="path-index">Ready to wear</p>
               <h3>Shop original 4GeekMeNot designs.</h3>
               <p>Browse graphic tees, hoodies, and statement pieces. Etsy handles secure checkout and nationwide shipping.</p>
-              <a className="text-link" href="#shop">Shop collections</a>
+              <a className="text-link" href="#catalog">Shop collections</a>
             </div>
             <ProductImage product={products.find((product) => product.id === "travel-love-language")} />
           </article>
@@ -252,6 +252,25 @@ function CustomerPaths() {
   );
 }
 
+function FeaturedProducts({ catalogProducts }) {
+  return (
+    <section id="shop" className="featured-section" aria-label="Featured apparel">
+      <div className="shell">
+        <Suspense
+          fallback={(
+            <div className="fey-showcase fey-showcase-loading" role="status" aria-label="Loading featured designs">
+              <div className="fey-loading-copy" />
+              <div className="fey-loading-cards" />
+            </div>
+          )}
+        >
+          <FeyProductShowcase products={catalogProducts} />
+        </Suspense>
+      </div>
+    </section>
+  );
+}
+
 function ProductCatalog({ catalogProducts }) {
   const [activeCollection, setActiveCollection] = useState("all");
 
@@ -263,23 +282,12 @@ function ProductCatalog({ catalogProducts }) {
   );
 
   return (
-    <section id="shop" className="catalog-section" aria-labelledby="catalog-title">
+    <section id="catalog" className="catalog-section" aria-labelledby="catalog-title">
       <div className="shell">
         <div className="section-heading">
-          <h2 id="catalog-title">The current catalog.</h2>
+          <h2 id="catalog-title">Shop every design.</h2>
           <p>Original graphics, made to order. Final sizes, colors, and shipping details are shown on Etsy.</p>
         </div>
-
-        <Suspense
-          fallback={(
-            <div className="fey-showcase fey-showcase-loading" role="status" aria-label="Loading featured designs">
-              <div className="fey-loading-copy" />
-              <div className="fey-loading-cards" />
-            </div>
-          )}
-        >
-          <FeyProductShowcase products={catalogProducts} />
-        </Suspense>
 
         <div className="collection-filter" aria-label="Filter products by collection">
           {collections.map((collection) => (
@@ -656,8 +664,9 @@ export default function App() {
       <Header />
       <main id="main-content">
         <Hero catalogProducts={catalogProducts} />
-        <CustomerPaths />
+        <FeaturedProducts catalogProducts={catalogProducts} />
         <ProductCatalog catalogProducts={catalogProducts} />
+        <CustomerPaths />
         <CustomApparel />
         <Process />
         <About />
