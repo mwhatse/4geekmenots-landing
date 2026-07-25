@@ -284,17 +284,37 @@ function ProductCatalog({ catalogProducts }) {
               className={`product-card ${index === 0 && activeCollection === "all" ? "product-card-featured" : ""}`}
               key={product.id}
             >
-              <a className="product-image-link" href={product.url} target="_blank" rel="noreferrer" aria-label={`View ${product.title} on Etsy`}>
+              <a
+                className="product-image-link"
+                href={product.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Shop ${getDisplayTitle(product.title)} on Etsy`}
+              >
                 <ProductImage product={product} />
               </a>
               <div className="product-content">
                 <div className="product-meta">
                   <span>{product.collectionLabel}</span>
-                  <span>From {fmtUSD(product.price)}</span>
+                  <span>Made to order</span>
                 </div>
-                <h3>{product.title}</h3>
+                <h3>{getDisplayTitle(product.title)}</h3>
                 <p>{product.description}</p>
-                <a className="text-link" href={product.url} target="_blank" rel="noreferrer">View on Etsy</a>
+                <div className="product-card-footer">
+                  <div className="product-price">
+                    <span>From</span>
+                    <strong>{fmtUSD(product.price)}</strong>
+                  </div>
+                  <a
+                    className="product-shop-link"
+                    href={product.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Shop ${getDisplayTitle(product.title)} on Etsy`}
+                  >
+                    Shop Etsy
+                  </a>
+                </div>
               </div>
             </article>
           ))}
