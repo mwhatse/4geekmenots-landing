@@ -1,7 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { collections, productImageOverrides, products, STORE_URL } from "./products.js";
 import { siteConfig } from "./config.js";
 import "./style.css";
+
+const FeyProductShowcase = lazy(() =>
+  import("./components/FeyProductShowcase.jsx").then((module) => ({
+    default: module.FeyProductShowcase,
+  })),
+);
 
 const fmtUSD = (value) =>
   new Intl.NumberFormat("en-US", {
@@ -263,6 +269,17 @@ function ProductCatalog({ catalogProducts }) {
           <h2 id="catalog-title">The current catalog.</h2>
           <p>Original graphics, made to order. Final sizes, colors, and shipping details are shown on Etsy.</p>
         </div>
+
+        <Suspense
+          fallback={(
+            <div className="fey-showcase fey-showcase-loading" role="status" aria-label="Loading featured designs">
+              <div className="fey-loading-copy" />
+              <div className="fey-loading-cards" />
+            </div>
+          )}
+        >
+          <FeyProductShowcase products={catalogProducts} />
+        </Suspense>
 
         <div className="collection-filter" aria-label="Filter products by collection">
           {collections.map((collection) => (
