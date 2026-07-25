@@ -246,7 +246,6 @@ export function FeyProductShowcase({ products = [] }) {
                   transition={reduceMotion ? { duration: 0 } : { ...SPRING, delay: index * 0.025 }}
                   aria-label={`Show ${getDisplayTitle(product.title)}`}
                   aria-pressed={isActive}
-                  onFocus={() => showProduct(index)}
                   onClick={() => showProduct(index)}
                 >
                   <FeyProductImage product={product} />
