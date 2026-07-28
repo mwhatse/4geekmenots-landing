@@ -258,9 +258,13 @@ function FeaturedProducts({ catalogProducts }) {
       <div className="shell">
         <Suspense
           fallback={(
-            <div className="fey-showcase fey-showcase-loading" role="status" aria-label="Loading featured designs">
-              <div className="fey-loading-copy" />
-              <div className="fey-loading-cards" />
+            <div className="new-drops-showcase new-drops-loading" role="status" aria-label="Loading featured designs">
+              <div className="new-drops-loading-heading" />
+              <div className="new-drops-loading-track">
+                <span />
+                <span />
+                <span />
+              </div>
             </div>
           )}
         >
