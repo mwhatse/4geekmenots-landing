@@ -1,6 +1,21 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  AnimatePresence,
+  LazyMotion,
+  domAnimation,
+  m,
+  useReducedMotion,
+} from "motion/react";
 import { collections, productImageOverrides, products, STORE_URL } from "./products.js";
 import { siteConfig } from "./config.js";
+import {
+  MagneticLink,
+  Reveal,
+  RevealGroup,
+  RevealItem,
+  revealItemVariants,
+  updateCardSpotlight,
+} from "./components/MotionPrimitives.jsx";
 import "./style.css";
 
 const FeyProductShowcase = lazy(() =>
@@ -170,25 +185,67 @@ function Header() {
 
 function Hero({ catalogProducts }) {
   const heroProducts = catalogProducts.slice(0, 3);
+  const reduceMotion = useReducedMotion();
 
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="shell hero-grid">
-        <div className="hero-copy">
-          <p className="eyebrow">Apparel by RJ Creative Group</p>
-          <h1 id="hero-title">Shop originals. Make yours.</h1>
-          <p className="hero-intro">
+        <m.div
+          className="hero-copy"
+          initial={reduceMotion ? false : "hidden"}
+          animate="visible"
+          variants={{
+            hidden: {},
+            visible: {
+              transition: {
+                staggerChildren: reduceMotion ? 0 : 0.09,
+                delayChildren: reduceMotion ? 0 : 0.08,
+              },
+            },
+          }}
+        >
+          <m.p className="eyebrow" variants={reduceMotion ? undefined : revealItemVariants}>
+            Apparel by RJ Creative Group
+          </m.p>
+          <m.h1 id="hero-title" variants={reduceMotion ? undefined : revealItemVariants}>
+            Shop originals. Make yours.
+          </m.h1>
+          <m.p className="hero-intro" variants={reduceMotion ? undefined : revealItemVariants}>
             Original apparel and custom printing for your people, event, brand, or next favorite piece.
-          </p>
-          <div className="button-row">
-            <a className="button button-accent" href="#shop">Shop collections</a>
-            <a className="button button-outline" href="#custom">Start custom order</a>
-          </div>
-        </div>
+          </m.p>
+          <m.div className="button-row" variants={reduceMotion ? undefined : revealItemVariants}>
+            <MagneticLink className="button button-accent" href="#shop">
+              Shop collections
+            </MagneticLink>
+            <MagneticLink className="button button-outline" href="#custom">
+              Start custom order
+            </MagneticLink>
+          </m.div>
+        </m.div>
 
-        <div className="hero-art" aria-label="Featured 4GeekMeNot apparel">
+        <m.div
+          className="hero-art"
+          aria-label="Featured 4GeekMeNot apparel"
+          initial={reduceMotion ? false : "hidden"}
+          animate="visible"
+          variants={{
+            hidden: { opacity: 0, y: 30, scale: 0.985 },
+            visible: {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              transition: {
+                duration: reduceMotion ? 0 : 0.74,
+                delay: reduceMotion ? 0 : 0.2,
+                ease: [0.16, 1, 0.3, 1],
+                staggerChildren: reduceMotion ? 0 : 0.09,
+                delayChildren: reduceMotion ? 0 : 0.28,
+              },
+            },
+          }}
+        >
           {heroProducts.map((product, index) => (
-            <figure
+            <m.figure
               className={`hero-product ${
                 index === 0
                   ? "hero-product-main"
@@ -197,6 +254,19 @@ function Hero({ catalogProducts }) {
                     : "hero-product-tertiary"
               }`}
               key={product.id}
+              variants={reduceMotion ? undefined : {
+                hidden: { opacity: 0, y: 18, scale: 0.98 },
+                visible: {
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  transition: {
+                    duration: 0.58,
+                    ease: [0.16, 1, 0.3, 1],
+                  },
+                },
+              }}
+              onPointerMove={updateCardSpotlight}
             >
               <a
                 className="hero-product-link"
@@ -214,9 +284,9 @@ function Hero({ catalogProducts }) {
                 </span>
                 <strong>{getDisplayTitle(product.title)}</strong>
               </figcaption>
-            </figure>
+            </m.figure>
           ))}
-        </div>
+        </m.div>
       </div>
     </section>
   );
@@ -225,10 +295,12 @@ function Hero({ catalogProducts }) {
 function CustomerPaths() {
   return (
     <section className="path-section" aria-labelledby="path-title">
-      <div className="shell">
-        <h2 id="path-title">Two ways to make it yours.</h2>
+      <RevealGroup className="shell">
+        <RevealItem>
+          <h2 id="path-title">Two ways to make it yours.</h2>
+        </RevealItem>
         <div className="path-grid">
-          <article className="path path-shop">
+          <RevealItem as="article" className="path path-shop">
             <div>
               <p className="path-index">Ready to wear</p>
               <h3>Shop original 4GeekMeNot designs.</h3>
@@ -236,18 +308,18 @@ function CustomerPaths() {
               <a className="text-link" href="#catalog">Shop collections</a>
             </div>
             <ProductImage product={products.find((product) => product.id === "travel-love-language")} />
-          </article>
+          </RevealItem>
 
-          <article className="path path-custom">
+          <RevealItem as="article" className="path path-custom">
             <p className="path-index">Built for you</p>
             <h3>Bring the idea. We will choose the right way to produce it.</h3>
             <p>
               One-offs, local runs, family events, business apparel, and group orders can be produced in-house or through a trusted partner.
             </p>
             <a className="text-link" href="#custom">Start custom order</a>
-          </article>
+          </RevealItem>
         </div>
-      </div>
+      </RevealGroup>
     </section>
   );
 }
@@ -277,6 +349,7 @@ function FeaturedProducts({ catalogProducts }) {
 
 function ProductCatalog({ catalogProducts }) {
   const [activeCollection, setActiveCollection] = useState("all");
+  const reduceMotion = useReducedMotion();
 
   const visibleProducts = useMemo(
     () => activeCollection === "all"
@@ -288,71 +361,94 @@ function ProductCatalog({ catalogProducts }) {
   return (
     <section id="catalog" className="catalog-section" aria-labelledby="catalog-title">
       <div className="shell">
-        <div className="section-heading">
+        <Reveal className="section-heading">
           <h2 id="catalog-title">Shop every design.</h2>
           <p>Original graphics, made to order. Final sizes, colors, and shipping details are shown on Etsy.</p>
-        </div>
+        </Reveal>
 
-        <div className="collection-filter" aria-label="Filter products by collection">
+        <Reveal className="collection-filter" aria-label="Filter products by collection" delay={0.04}>
           {collections.map((collection) => (
-            <button
+            <m.button
               key={collection.id}
               type="button"
               className={activeCollection === collection.id ? "is-active" : ""}
               aria-pressed={activeCollection === collection.id}
               onClick={() => setActiveCollection(collection.id)}
             >
-              {collection.label}
-            </button>
+              {activeCollection === collection.id && (
+                <m.span
+                  className="collection-filter-active"
+                  layoutId="collection-filter-active"
+                  transition={reduceMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 480, damping: 38 }}
+                />
+              )}
+              <span className="collection-filter-label">{collection.label}</span>
+            </m.button>
           ))}
-        </div>
+        </Reveal>
 
-        <div className="product-grid" aria-live="polite">
-          {visibleProducts.map((product, index) => (
-            <article
-              className={`product-card ${index === 0 && activeCollection === "all" ? "product-card-featured" : ""}`}
-              key={product.id}
-            >
-              <a
-                className="product-image-link"
-                href={product.url}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`Shop ${getDisplayTitle(product.title)} on Etsy`}
+        <AnimatePresence mode="wait" initial={false}>
+          <m.div
+            className="product-grid"
+            key={activeCollection}
+            aria-live="polite"
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.28,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+          >
+            {visibleProducts.map((product, index) => (
+              <article
+                className={`product-card ${index === 0 && activeCollection === "all" ? "product-card-featured" : ""}`}
+                key={product.id}
+                onPointerMove={updateCardSpotlight}
               >
-                <ProductImage product={product} />
-              </a>
-              <div className="product-content">
-                <div className="product-meta">
-                  <span>{product.collectionLabel}</span>
-                  <span>Made to order</span>
-                </div>
-                <h3>{getDisplayTitle(product.title)}</h3>
-                <p>{product.description}</p>
-                <div className="product-card-footer">
-                  <div className="product-price">
-                    <span>From</span>
-                    <strong>{fmtUSD(product.price)}</strong>
+                <a
+                  className="product-image-link"
+                  href={product.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Shop ${getDisplayTitle(product.title)} on Etsy`}
+                >
+                  <ProductImage product={product} />
+                </a>
+                <div className="product-content">
+                  <div className="product-meta">
+                    <span>{product.collectionLabel}</span>
+                    <span>Made to order</span>
                   </div>
-                  <a
-                    className="product-shop-link"
-                    href={product.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Shop ${getDisplayTitle(product.title)} on Etsy`}
-                  >
-                    Shop Etsy
-                  </a>
+                  <h3>{getDisplayTitle(product.title)}</h3>
+                  <p>{product.description}</p>
+                  <div className="product-card-footer">
+                    <div className="product-price">
+                      <span>From</span>
+                      <strong>{fmtUSD(product.price)}</strong>
+                    </div>
+                    <a
+                      className="product-shop-link"
+                      href={product.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Shop ${getDisplayTitle(product.title)} on Etsy`}
+                    >
+                      Shop Etsy
+                    </a>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </m.div>
+        </AnimatePresence>
 
-        <div className="catalog-footer">
+        <Reveal className="catalog-footer" amount={0.4}>
           <p>Looking for every available color and size?</p>
           <a className="button button-outline" href={STORE_URL} target="_blank" rel="noreferrer">Shop Etsy</a>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -557,19 +653,23 @@ function CustomApparel() {
     <section id="custom" className="custom-section" aria-labelledby="custom-title">
       <div className="shell custom-grid">
         <div className="custom-copy">
-          <h2 id="custom-title">Custom apparel without production guesswork.</h2>
-          <p>
-            Tell us the goal, quantity, timeline, and destination. RJ Creative Group will recommend the right production path and prepare the quote.
-          </p>
+          <Reveal>
+            <h2 id="custom-title">Custom apparel without production guesswork.</h2>
+            <p>
+              Tell us the goal, quantity, timeline, and destination. RJ Creative Group will recommend the right production path and prepare the quote.
+            </p>
 
-          <div className="capability-list">
-            <div><strong>Personalized pieces</strong><span>Names, gifts, moments, and one-offs</span></div>
-            <div><strong>Local small runs</strong><span>Events, reunions, teams, and community groups</span></div>
-            <div><strong>Business apparel</strong><span>Branded shirts, launches, and staff gear</span></div>
-            <div><strong>Flexible fulfillment</strong><span>In-house production or distributed shipping</span></div>
-          </div>
+            <div className="capability-list">
+              <div><strong>Personalized pieces</strong><span>Names, gifts, moments, and one-offs</span></div>
+              <div><strong>Local small runs</strong><span>Events, reunions, teams, and community groups</span></div>
+              <div><strong>Business apparel</strong><span>Branded shirts, launches, and staff gear</span></div>
+              <div><strong>Flexible fulfillment</strong><span>In-house production or distributed shipping</span></div>
+            </div>
+          </Reveal>
         </div>
-        <CustomOrderForm />
+        <Reveal delay={0.08}>
+          <CustomOrderForm />
+        </Reveal>
       </div>
     </section>
   );
@@ -584,20 +684,20 @@ function Process() {
 
   return (
     <section id="process" className="process-section" aria-labelledby="process-title">
-      <div className="shell process-grid">
-        <div>
+      <RevealGroup className="shell process-grid">
+        <RevealItem>
           <h2 id="process-title">A clear path from idea to finished piece.</h2>
           <p>Customers describe the outcome. We handle the production decision.</p>
-        </div>
+        </RevealItem>
         <div className="process-list">
           {items.map(([title, description]) => (
-            <article key={title}>
+            <RevealItem as="article" key={title}>
               <h3>{title}</h3>
               <p>{description}</p>
-            </article>
+            </RevealItem>
           ))}
         </div>
-      </div>
+      </RevealGroup>
     </section>
   );
 }
@@ -607,12 +707,12 @@ function About() {
 
   return (
     <section id="about" className="about-section" aria-labelledby="about-title">
-      <div className="shell about-grid">
-        <figure className="about-art">
+      <RevealGroup className="shell about-grid">
+        <RevealItem as="figure" className="about-art">
           <ProductImage product={product} />
           <figcaption>Designed by 4GeekMeNot. Produced for the needs of the order.</figcaption>
-        </figure>
-        <div className="about-copy">
+        </RevealItem>
+        <RevealItem className="about-copy">
           <h2 id="about-title">One apparel brand. More ways to make the work real.</h2>
           <p>
             4GeekMeNot began as a print-on-demand graphic tee shop. Today it is the apparel arm of RJ Creative Group, combining original design, hands-on production, and trusted fulfillment partners.
@@ -623,8 +723,8 @@ function About() {
           {siteConfig.rjSiteUrl && (
             <a className="text-link" href={siteConfig.rjSiteUrl}>Visit RJ Creative Group</a>
           )}
-        </div>
-      </div>
+        </RevealItem>
+      </RevealGroup>
     </section>
   );
 }
@@ -632,10 +732,12 @@ function About() {
 function FinalCta() {
   return (
     <section className="final-cta" aria-labelledby="final-cta-title">
-      <div className="shell final-cta-inner">
-        <h2 id="final-cta-title">Have the idea? Let us help make it wearable.</h2>
-        <a className="button button-dark" href="#custom">Start custom order</a>
-      </div>
+      <Reveal className="shell">
+        <div className="final-cta-inner">
+          <h2 id="final-cta-title">Have the idea? Let us help make it wearable.</h2>
+          <a className="button button-dark" href="#custom">Start custom order</a>
+        </div>
+      </Reveal>
     </section>
   );
 }
@@ -663,20 +765,22 @@ export default function App() {
   const catalogProducts = useCatalogProducts();
 
   return (
-    <div id="top">
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header />
-      <main id="main-content">
-        <Hero catalogProducts={catalogProducts} />
-        <FeaturedProducts catalogProducts={catalogProducts} />
-        <ProductCatalog catalogProducts={catalogProducts} />
-        <CustomerPaths />
-        <CustomApparel />
-        <Process />
-        <About />
-        <FinalCta />
-      </main>
-      <Footer />
-    </div>
+    <LazyMotion features={domAnimation} strict>
+      <div id="top">
+        <a className="skip-link" href="#main-content">Skip to content</a>
+        <Header />
+        <main id="main-content">
+          <Hero catalogProducts={catalogProducts} />
+          <FeaturedProducts catalogProducts={catalogProducts} />
+          <ProductCatalog catalogProducts={catalogProducts} />
+          <CustomerPaths />
+          <CustomApparel />
+          <Process />
+          <About />
+          <FinalCta />
+        </main>
+        <Footer />
+      </div>
+    </LazyMotion>
   );
 }
