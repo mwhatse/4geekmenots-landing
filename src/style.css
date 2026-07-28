@@ -210,14 +210,35 @@ p {
 }
 
 .desktop-nav > a:not(.button) {
+  position: relative;
   color: var(--muted);
   font-size: 0.88rem;
   font-weight: 700;
   transition: color 180ms ease;
 }
 
+.desktop-nav > a:not(.button)::after {
+  position: absolute;
+  right: 0;
+  bottom: -8px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .desktop-nav > a:not(.button):hover {
   color: var(--ink);
+}
+
+.desktop-nav > a:not(.button):hover::after,
+.desktop-nav > a:not(.button):focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 .mobile-nav {
@@ -226,6 +247,8 @@ p {
 }
 
 .button {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   min-height: 48px;
   align-items: center;
@@ -237,15 +260,40 @@ p {
   font-weight: 850;
   line-height: 1;
   white-space: nowrap;
+  overflow: hidden;
   transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.button::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.2) 48%,
+    transparent 72%
+  );
+  content: "";
+  pointer-events: none;
+  transform: translateX(-120%);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .button:hover {
   transform: translateY(-2px);
 }
 
+.button:hover::after,
+.button:focus-visible::after {
+  transform: translateX(120%);
+}
+
 .button:active {
   transform: translateY(1px) scale(0.98);
+}
+
+.magnetic-button:hover {
+  transform: none;
 }
 
 .button-small {
@@ -358,6 +406,8 @@ p {
 }
 
 .hero-product {
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -367,6 +417,25 @@ p {
   border-radius: var(--radius-small);
   background: var(--page);
   margin: 0;
+}
+
+.hero-product::after,
+.new-drop-card::before,
+.product-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      360px circle at var(--spotlight-x, 50%) var(--spotlight-y, 0%),
+      rgba(124, 177, 231, 0.18),
+      transparent 58%
+    );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
 }
 
 .hero-product-link {
@@ -464,7 +533,8 @@ p {
   background: var(--page-soft);
 }
 
-.path-section > .shell > h2 {
+.path-section > .shell > h2,
+.path-section > .shell > :first-child h2 {
   margin-bottom: 46px;
 }
 
@@ -622,6 +692,20 @@ p {
   overflow-x: auto;
   padding: 4px 0 16px;
   cursor: grab;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 clamp(18px, 4vw, 54px),
+    #000 calc(100% - clamp(18px, 4vw, 54px)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 clamp(18px, 4vw, 54px),
+    #000 calc(100% - clamp(18px, 4vw, 54px)),
+    transparent
+  );
   scroll-padding-inline: clamp(24px, 5vw, 62px);
   scroll-snap-type: x mandatory;
   scrollbar-color: var(--line-strong) transparent;
@@ -658,6 +742,8 @@ p {
 }
 
 .new-drop-card {
+  position: relative;
+  isolation: isolate;
   flex: 0 0 clamp(260px, 24vw, 330px);
   overflow: hidden;
   margin: 0;
@@ -737,6 +823,15 @@ p {
 }
 
 @media (hover: hover) {
+  .hero-product:hover::after,
+  .hero-product:focus-within::after,
+  .new-drop-card:hover::before,
+  .new-drop-card:focus-within::before,
+  .product-card:hover::before,
+  .product-card:focus-within::before {
+    opacity: 1;
+  }
+
   .new-drop-card:hover {
     border-color: rgba(246, 193, 10, 0.62);
     box-shadow:
@@ -760,6 +855,8 @@ p {
 }
 
 .collection-filter button {
+  position: relative;
+  isolation: isolate;
   flex: 0 0 auto;
   min-height: 40px;
   border: 1px solid var(--line);
@@ -770,7 +867,21 @@ p {
   cursor: pointer;
   font-size: 0.82rem;
   font-weight: 800;
+  overflow: hidden;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.collection-filter-active {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.collection-filter-label {
+  position: relative;
+  z-index: 1;
 }
 
 .collection-filter button:hover {
@@ -780,7 +891,7 @@ p {
 
 .collection-filter button.is-active {
   border-color: var(--accent);
-  background: var(--accent);
+  background: transparent;
   color: var(--accent-ink);
 }
 
@@ -791,6 +902,8 @@ p {
 }
 
 .product-card {
+  --spotlight-x: 50%;
+  --spotlight-y: 0%;
   position: relative;
   isolation: isolate;
   display: flex;

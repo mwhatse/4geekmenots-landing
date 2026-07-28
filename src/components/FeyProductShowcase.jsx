@@ -1,15 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  LazyMotion,
-  domAnimation,
   m,
   useAnimationFrame,
   useInView,
   useMotionValue,
   useReducedMotion,
 } from "motion/react";
+import { updateCardSpotlight } from "./MotionPrimitives.jsx";
 
-const FLOW_SPEED = 34;
+const FLOW_SPEED = 22;
 
 const fmtUSD = (value) =>
   new Intl.NumberFormat("en-US", {
@@ -50,7 +49,11 @@ function NewDropCard({ product, duplicate = false }) {
   const title = getDisplayTitle(product.title);
 
   return (
-    <article className="new-drop-card" aria-hidden={duplicate || undefined}>
+    <article
+      className="new-drop-card"
+      aria-hidden={duplicate || undefined}
+      onPointerMove={updateCardSpotlight}
+    >
       <a
         href={product.url}
         target="_blank"
@@ -146,64 +149,62 @@ export function FeyProductShowcase({ products = [] }) {
   };
 
   return (
-    <LazyMotion features={domAnimation} strict>
-      <m.div
-        className="new-drops-showcase"
-        aria-labelledby="new-drops-title"
-        initial={reduceMotion ? false : { opacity: 0, y: 28 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.12 }}
-        transition={{ duration: reduceMotion ? 0 : 0.68, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <div className="new-drops-heading">
-          <h2 id="new-drops-title">New Drops!!</h2>
-          <p>More added weekly</p>
-        </div>
+    <m.div
+      className="new-drops-showcase"
+      aria-labelledby="new-drops-title"
+      initial={reduceMotion ? false : { opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: reduceMotion ? 0 : 0.68, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <div className="new-drops-heading">
+        <h2 id="new-drops-title">New Drops!!</h2>
+        <p>More added weekly</p>
+      </div>
 
-        <div
-          ref={viewportRef}
-          className={`new-drops-viewport ${shouldFlow ? "is-flowing" : ""}`}
-          role="region"
-          aria-label="New station-code apparel"
-          onPointerEnter={() => setIsPaused(true)}
-          onPointerLeave={() => setIsPaused(false)}
-          onFocusCapture={() => setIsPaused(true)}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setIsPaused(false);
+      <div
+        ref={viewportRef}
+        className={`new-drops-viewport ${shouldFlow ? "is-flowing" : ""}`}
+        role="region"
+        aria-label="New station-code apparel"
+        onPointerEnter={() => setIsPaused(true)}
+        onPointerLeave={() => setIsPaused(false)}
+        onFocusCapture={() => setIsPaused(true)}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setIsPaused(false);
+        }}
+      >
+        <m.div
+          className="new-drops-track"
+          style={{ x: shouldFlow ? x : 0 }}
+          drag={shouldFlow ? "x" : false}
+          dragMomentum={false}
+          onDragStart={() => {
+            didDragRef.current = true;
+            setIsDragging(true);
+          }}
+          onDragEnd={handleDragEnd}
+          onClickCapture={(event) => {
+            if (didDragRef.current) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
           }}
         >
-          <m.div
-            className="new-drops-track"
-            style={{ x: shouldFlow ? x : 0 }}
-            drag={shouldFlow ? "x" : false}
-            dragMomentum={false}
-            onDragStart={() => {
-              didDragRef.current = true;
-              setIsDragging(true);
-            }}
-            onDragEnd={handleDragEnd}
-            onClickCapture={(event) => {
-              if (didDragRef.current) {
-                event.preventDefault();
-                event.stopPropagation();
-              }
-            }}
-          >
-            <div className="new-drops-set" ref={firstSetRef}>
+          <div className="new-drops-set" ref={firstSetRef}>
+            {featuredProducts.map((product) => (
+              <NewDropCard product={product} key={product.id} />
+            ))}
+          </div>
+          {shouldFlow && (
+            <div className="new-drops-set" aria-hidden="true">
               {featuredProducts.map((product) => (
-                <NewDropCard product={product} key={product.id} />
+                <NewDropCard product={product} duplicate key={`duplicate-${product.id}`} />
               ))}
             </div>
-            {shouldFlow && (
-              <div className="new-drops-set" aria-hidden="true">
-                {featuredProducts.map((product) => (
-                  <NewDropCard product={product} duplicate key={`duplicate-${product.id}`} />
-                ))}
-              </div>
-            )}
-          </m.div>
-        </div>
-      </m.div>
-    </LazyMotion>
+          )}
+        </m.div>
+      </div>
+    </m.div>
   );
 }
