@@ -585,6 +585,20 @@ p {
   object-fit: contain;
 }
 
+.path-shop .path-shop-photo {
+  aspect-ratio: 3 / 4;
+  max-height: 390px;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--page);
+}
+
+.path-shop .path-shop-photo img {
+  max-height: none;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
 .path-custom {
   display: flex;
   flex-direction: column;
@@ -1852,6 +1866,11 @@ p {
 
   .path-shop picture {
     max-height: 290px;
+  }
+
+  .path-shop .path-shop-photo {
+    aspect-ratio: 4 / 3;
+    max-height: none;
   }
 
   .path {

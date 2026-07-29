@@ -307,7 +307,16 @@ function CustomerPaths() {
               <p>Browse graphic tees, hoodies, and statement pieces. Etsy handles secure checkout and nationwide shipping.</p>
               <a className="text-link" href="#catalog">Shop collections</a>
             </div>
-            <ProductImage product={products.find((product) => product.id === "travel-love-language")} />
+            <picture className="path-shop-photo">
+              <img
+                src="/img/real-men-fly-delta-atlanta.jpg"
+                alt="Man wearing a navy Real Men Fly Delta T-shirt with the Atlanta skyline behind him"
+                width="960"
+                height="1280"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           </RevealItem>
 
           <RevealItem as="article" className="path path-custom">
