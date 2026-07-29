@@ -1,14 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  m,
-  useAnimationFrame,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { updateCardSpotlight } from "./MotionPrimitives.jsx";
 
-const FLOW_SPEED = 22;
+const FEY_SPRING = {
+  type: "spring",
+  visualDuration: 0.6,
+  bounce: 0.22,
+};
+
+const CARD_POSES = [
+  { y: -18, rotate: -10, zIndex: 2 },
+  { y: 22, rotate: 7, zIndex: 3 },
+  { y: -42, rotate: -3, zIndex: 4 },
+  { y: 18, rotate: 8, zIndex: 5 },
+  { y: -12, rotate: -6, zIndex: 6 },
+];
 
 const fmtUSD = (value) =>
   new Intl.NumberFormat("en-US", {
@@ -19,6 +25,15 @@ const fmtUSD = (value) =>
   }).format(value);
 
 const getDisplayTitle = (title) => title?.split("|")[0]?.trim() || title;
+const getStationDetails = (title) => {
+  const displayTitle = getDisplayTitle(title);
+  const match = displayTitle.match(/^LOVE\s+([A-Z]{3})\s+(.+?)(?:\s+Airport Code Shirt|\s+Tee)?$/i);
+
+  return match
+    ? { code: `LOVE ${match[1].toUpperCase()}`, city: match[2] }
+    : { code: displayTitle, city: "City Love Series" };
+};
+
 const isStationCodeDrop = (product) => {
   const title = getDisplayTitle(product?.title);
   return /^LOVE\s+[A-Z]{3}\b/i.test(title) && !/Ramp Life/i.test(title);
@@ -35,7 +50,7 @@ function FeyProductImage({ product }) {
       {hasAvifSource && <source srcSet={product.image} type="image/avif" />}
       <img
         src={fallbackImage}
-        alt=""
+        alt={product.alt || ""}
         width="720"
         height="900"
         loading="lazy"
@@ -45,26 +60,22 @@ function FeyProductImage({ product }) {
   );
 }
 
-function NewDropCard({ product, duplicate = false }) {
-  const title = getDisplayTitle(product.title);
+function MobileDropCard({ product }) {
+  const { code, city } = getStationDetails(product.title);
 
   return (
-    <article
-      className="new-drop-card"
-      aria-hidden={duplicate || undefined}
-      onPointerMove={updateCardSpotlight}
-    >
+    <article className="new-drop-card" onPointerMove={updateCardSpotlight}>
       <a
         href={product.url}
         target="_blank"
         rel="noreferrer"
-        tabIndex={duplicate ? -1 : undefined}
-        aria-label={duplicate ? undefined : `Shop ${title} on Etsy`}
+        aria-label={`Shop ${code}, ${city}, on Etsy`}
       >
         <FeyProductImage product={product} />
         <div className="new-drop-card-copy">
-          <p>{product.collectionLabel}</p>
-          <h3>{title}</h3>
+          <p>City Love Series</p>
+          <h3>{code}</h3>
+          <span className="new-drop-card-city">{city}</span>
           <div>
             <span>From {fmtUSD(product.price)}</span>
             <strong>Shop Etsy</strong>
@@ -75,10 +86,84 @@ function NewDropCard({ product, duplicate = false }) {
   );
 }
 
-function normalizeOffset(value, loopWidth) {
-  if (!loopWidth) return value;
-  const wrapped = ((value % loopWidth) + loopWidth) % loopWidth;
-  return wrapped === 0 ? 0 : wrapped - loopWidth;
+function DesktopFeyCard({
+  product,
+  index,
+  middle,
+  spacing,
+  activeId,
+  setActiveId,
+}) {
+  const { code, city } = getStationDetails(product.title);
+  const isActive = activeId === product.id;
+  const hasActiveCard = Boolean(activeId);
+  const pose = CARD_POSES[index] || CARD_POSES[CARD_POSES.length - 1];
+  const offsetX = (index - middle) * spacing;
+
+  return (
+    <m.article
+      className={`fey-card ${isActive ? "is-active" : ""}`}
+      initial={{ x: 0, scale: 0.72, opacity: 0 }}
+      animate={{
+        x: isActive ? 0 : hasActiveCard ? offsetX * 0.28 : offsetX,
+        y: isActive ? -8 : hasActiveCard ? 520 : pose.y,
+        rotate: isActive ? 0 : hasActiveCard ? pose.rotate * 0.2 : pose.rotate,
+        scale: isActive ? 1.08 : hasActiveCard ? 0.7 : 1,
+        opacity: isActive ? 1 : hasActiveCard ? 0.42 : 1,
+      }}
+      whileHover={{
+        scale: isActive ? 1.08 : hasActiveCard ? 0.72 : 1.045,
+        y: isActive ? -8 : hasActiveCard ? 512 : pose.y - 8,
+      }}
+      transition={FEY_SPRING}
+      style={{ zIndex: isActive ? 50 : pose.zIndex }}
+      onPointerMove={updateCardSpotlight}
+    >
+      <a
+        href={product.url}
+        target="_blank"
+        rel="noreferrer"
+        tabIndex={hasActiveCard && !isActive ? -1 : 0}
+        aria-hidden={hasActiveCard && !isActive ? "true" : undefined}
+        aria-label={isActive
+          ? `Shop ${code}, ${city}, on Etsy`
+          : `Preview ${code}, ${city}`}
+        onClick={(event) => {
+          if (!isActive) {
+            event.preventDefault();
+            setActiveId(product.id);
+          }
+        }}
+        onFocus={() => setActiveId(product.id)}
+      >
+        <FeyProductImage product={product} />
+        <div className="fey-card-copy">
+          <p className="fey-card-kicker">City Love Series</p>
+          <h3>{code}</h3>
+          <p className="fey-card-city">{city}</p>
+
+          <AnimatePresence initial={false}>
+            {isActive && (
+              <m.p
+                className="fey-card-description"
+                initial={{ opacity: 0, x: 18, height: 0 }}
+                animate={{ opacity: 1, x: 0, height: "auto" }}
+                exit={{ opacity: 0, x: 24, height: 0 }}
+                transition={FEY_SPRING}
+              >
+                {product.description}
+              </m.p>
+            )}
+          </AnimatePresence>
+
+          <div className="fey-card-footer">
+            <span>From {fmtUSD(product.price)}</span>
+            <strong>{isActive ? "Shop on Etsy" : "View design"}</strong>
+          </div>
+        </div>
+      </a>
+    </m.article>
+  );
 }
 
 export function FeyProductShowcase({ products = [] }) {
@@ -90,20 +175,18 @@ export function FeyProductShowcase({ products = [] }) {
     .slice(0, 5);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window === "undefined" || window.matchMedia("(min-width: 821px)").matches);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [loopWidth, setLoopWidth] = useState(0);
-  const firstSetRef = useRef(null);
-  const viewportRef = useRef(null);
-  const didDragRef = useRef(false);
-  const x = useMotionValue(0);
+  const [activeId, setActiveId] = useState(null);
+  const [spacing, setSpacing] = useState(180);
+  const stageRef = useRef(null);
   const reduceMotion = useReducedMotion();
-  const isInView = useInView(viewportRef, { amount: 0.1 });
-  const shouldFlow = isDesktop && !reduceMotion && featuredProducts.length > 1;
+  const useFeyDeck = isDesktop && !reduceMotion;
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 821px)");
-    const updateViewport = () => setIsDesktop(mediaQuery.matches);
+    const updateViewport = () => {
+      setIsDesktop(mediaQuery.matches);
+      setActiveId(null);
+    };
 
     updateViewport();
     mediaQuery.addEventListener("change", updateViewport);
@@ -111,42 +194,40 @@ export function FeyProductShowcase({ products = [] }) {
   }, []);
 
   useEffect(() => {
-    const firstSet = firstSetRef.current;
-    if (!firstSet) return undefined;
+    if (!useFeyDeck || !stageRef.current) return undefined;
 
+    const stage = stageRef.current;
     const measure = () => {
-      const track = firstSet.parentElement;
-      const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 16;
-      setLoopWidth(firstSet.getBoundingClientRect().width + gap);
+      const width = stage.getBoundingClientRect().width;
+      const estimatedCardWidth = width >= 1000 ? 292 : 238;
+      setSpacing(Math.min(180, Math.max(112, (width - estimatedCardWidth - 32) / 4)));
     };
 
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(firstSet);
+    observer.observe(stage);
     return () => observer.disconnect();
-  }, [featuredProducts.length, shouldFlow]);
+  }, [useFeyDeck]);
 
   useEffect(() => {
-    x.set(0);
-  }, [featuredProducts.length, shouldFlow, x]);
+    if (!activeId) return undefined;
 
-  useAnimationFrame((_, delta) => {
-    if (!shouldFlow || !isInView || isPaused || isDragging || loopWidth <= 0) return;
+    const handlePointerDown = (event) => {
+      if (stageRef.current && !stageRef.current.contains(event.target)) setActiveId(null);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setActiveId(null);
+    };
 
-    let next = x.get() - (delta / 1000) * FLOW_SPEED;
-    if (next <= -loopWidth) next += loopWidth;
-    x.set(next);
-  });
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeId]);
 
   if (!featuredProducts.length) return null;
-
-  const handleDragEnd = () => {
-    x.set(normalizeOffset(x.get(), loopWidth));
-    setIsDragging(false);
-    window.requestAnimationFrame(() => {
-      didDragRef.current = false;
-    });
-  };
 
   return (
     <m.div
@@ -158,53 +239,64 @@ export function FeyProductShowcase({ products = [] }) {
       transition={{ duration: reduceMotion ? 0 : 0.68, ease: [0.16, 1, 0.3, 1] }}
     >
       <div className="new-drops-heading">
-        <h2 id="new-drops-title">New Drops!!</h2>
-        <p>More added weekly</p>
+        <div>
+          <h2 id="new-drops-title">New Drops!!</h2>
+          <p>More added weekly</p>
+        </div>
+        {useFeyDeck && (
+          <div className="fey-deck-guidance">
+            <p>{activeId ? "Select the focused card again to shop" : "Select a city to bring it forward"}</p>
+            <AnimatePresence>
+              {activeId && (
+                <m.button
+                  type="button"
+                  className="fey-reset"
+                  onClick={() => setActiveId(null)}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  View all drops
+                </m.button>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
 
-      <div
-        ref={viewportRef}
-        className={`new-drops-viewport ${shouldFlow ? "is-flowing" : ""}`}
-        role="region"
-        aria-label="New station-code apparel"
-        onPointerEnter={() => setIsPaused(true)}
-        onPointerLeave={() => setIsPaused(false)}
-        onFocusCapture={() => setIsPaused(true)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setIsPaused(false);
-        }}
-      >
-        <m.div
-          className="new-drops-track"
-          style={{ x: shouldFlow ? x : 0 }}
-          drag={shouldFlow ? "x" : false}
-          dragMomentum={false}
-          onDragStart={() => {
-            didDragRef.current = true;
-            setIsDragging(true);
-          }}
-          onDragEnd={handleDragEnd}
-          onClickCapture={(event) => {
-            if (didDragRef.current) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-          }}
+      {useFeyDeck ? (
+        <div
+          ref={stageRef}
+          className="fey-stage"
+          role="region"
+          aria-label="Interactive New Drops card display"
         >
-          <div className="new-drops-set" ref={firstSetRef}>
+          {featuredProducts.map((product, index) => (
+            <DesktopFeyCard
+              product={product}
+              index={index}
+              middle={(featuredProducts.length - 1) / 2}
+              spacing={spacing}
+              activeId={activeId}
+              setActiveId={setActiveId}
+              key={product.id}
+            />
+          ))}
+        </div>
+      ) : (
+        <div
+          className="new-drops-viewport"
+          role="region"
+          aria-label="New station-code apparel"
+        >
+          <div className="new-drops-track">
             {featuredProducts.map((product) => (
-              <NewDropCard product={product} key={product.id} />
+              <MobileDropCard product={product} key={product.id} />
             ))}
           </div>
-          {shouldFlow && (
-            <div className="new-drops-set" aria-hidden="true">
-              {featuredProducts.map((product) => (
-                <NewDropCard product={product} duplicate key={`duplicate-${product.id}`} />
-              ))}
-            </div>
-          )}
-        </m.div>
-      </div>
+        </div>
+      )}
     </m.div>
   );
 }
