@@ -34,9 +34,27 @@ const fmtUSD = (value) =>
 
 function ProductImage({ product, eager = false, className = "" }) {
   const fallbackImage = product.fallbackImage || product.image;
+  const [imageUnavailable, setImageUnavailable] = useState(false);
   const hasAvifSource = product.image
     && product.image !== fallbackImage
     && product.image.split("?")[0].toLowerCase().endsWith(".avif");
+
+  useEffect(() => {
+    setImageUnavailable(false);
+  }, [product.id, product.image, fallbackImage]);
+
+  if (imageUnavailable) {
+    return (
+      <span
+        className={`product-image-fallback ${className}`.trim()}
+        role="img"
+        aria-label={`${product.alt || product.title} preview unavailable`}
+      >
+        <strong aria-hidden="true">4G</strong>
+        <small aria-hidden="true">Preview updating</small>
+      </span>
+    );
+  }
 
   return (
     <picture className={className}>
@@ -49,6 +67,7 @@ function ProductImage({ product, eager = false, className = "" }) {
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
         decoding="async"
+        onError={() => setImageUnavailable(true)}
       />
     </picture>
   );
@@ -184,7 +203,9 @@ function Header() {
 }
 
 function Hero({ catalogProducts }) {
-  const heroProducts = catalogProducts.slice(0, 3);
+  const heroProducts = catalogProducts
+    .filter((product) => product.featured)
+    .slice(0, 3);
   const reduceMotion = useReducedMotion();
 
   return (
