@@ -59,6 +59,7 @@ export const products = [
     price: 29.99,
     fulfillment: "printify",
     featured: true,
+    heroImageFit: "cover",
   },
   {
     id: "love-lax-los-angeles",
