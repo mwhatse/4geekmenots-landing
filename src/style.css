@@ -465,6 +465,10 @@ p {
   transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.hero-product-image-cover img {
+  object-fit: cover;
+}
+
 .product-image-fallback {
   display: grid;
   width: 100%;

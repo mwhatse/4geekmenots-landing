@@ -203,9 +203,7 @@ function Header() {
 }
 
 function Hero({ catalogProducts }) {
-  const heroProducts = catalogProducts
-    .filter((product) => product.featured)
-    .slice(0, 3);
+  const heroProducts = catalogProducts.slice(0, 3);
   const reduceMotion = useReducedMotion();
 
   return (
@@ -273,7 +271,7 @@ function Hero({ catalogProducts }) {
                   : index === 1
                     ? "hero-product-secondary"
                     : "hero-product-tertiary"
-              }`}
+              } ${product.heroImageFit === "cover" ? "hero-product-image-cover" : ""}`.trim()}
               key={product.id}
               variants={reduceMotion ? undefined : {
                 hidden: { opacity: 0, y: 18, scale: 0.98 },
