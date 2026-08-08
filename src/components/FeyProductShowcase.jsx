@@ -41,9 +41,27 @@ const isStationCodeDrop = (product) => {
 
 function FeyProductImage({ product }) {
   const fallbackImage = product.fallbackImage || product.image;
+  const [imageUnavailable, setImageUnavailable] = useState(false);
   const hasAvifSource = product.image
     && product.image !== fallbackImage
     && product.image.split("?")[0].toLowerCase().endsWith(".avif");
+
+  useEffect(() => {
+    setImageUnavailable(false);
+  }, [product.id, product.image, fallbackImage]);
+
+  if (imageUnavailable) {
+    return (
+      <span
+        className="product-image-fallback"
+        role="img"
+        aria-label={`${product.alt || product.title} preview unavailable`}
+      >
+        <strong aria-hidden="true">4G</strong>
+        <small aria-hidden="true">Preview updating</small>
+      </span>
+    );
+  }
 
   return (
     <picture>
@@ -55,6 +73,7 @@ function FeyProductImage({ product }) {
         height="900"
         loading="lazy"
         decoding="async"
+        onError={() => setImageUnavailable(true)}
       />
     </picture>
   );
