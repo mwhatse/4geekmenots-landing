@@ -32,6 +32,43 @@ const fmtUSD = (value) =>
     maximumFractionDigits: 2,
   }).format(value);
 
+const APPAREL_SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
+const PRINT_LOCATIONS = ["Front", "Back", "Left sleeve", "Right sleeve"];
+
+const createEmptySizeQuantities = () =>
+  Object.fromEntries(APPAREL_SIZES.map((size) => [size, 0]));
+
+function formatSizeQuantities(sizeQuantities = {}) {
+  return APPAREL_SIZES
+    .filter((size) => Number(sizeQuantities[size]) > 0)
+    .map((size) => `${size}: ${sizeQuantities[size]}`)
+    .join(", ");
+}
+
+function RequiredMark() {
+  return (
+    <>
+      <span className="required-marker" aria-hidden="true">*</span>
+      <span className="visually-hidden"> required</span>
+    </>
+  );
+}
+
+function ConfirmationIcon({ type }) {
+  const paths = {
+    check: <path d="m7.5 12.5 3 3 6-7" />,
+    email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
+    document: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
+    payment: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></>,
+  };
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {paths[type]}
+    </svg>
+  );
+}
+
 function ProductImage({ product, eager = false, className = "" }) {
   const fallbackImage = product.fallbackImage || product.image;
   const [imageUnavailable, setImageUnavailable] = useState(false);
@@ -487,10 +524,53 @@ function CustomOrderForm() {
   const [draft, setDraft] = useState(null);
   const [status, setStatus] = useState({ type: "idle", message: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [sizeQuantities, setSizeQuantities] = useState(createEmptySizeQuantities);
+  const [printLocations, setPrintLocations] = useState([]);
+  const [validationErrors, setValidationErrors] = useState({ sizes: "", printLocations: "" });
+
+  const totalQuantity = useMemo(
+    () => APPAREL_SIZES.reduce((total, size) => total + Number(sizeQuantities[size] || 0), 0),
+    [sizeQuantities],
+  );
+
+  function handleSizeChange(size, value) {
+    const nextValue = Math.min(999, Math.max(0, Math.floor(Number(value) || 0)));
+    setSizeQuantities((current) => ({ ...current, [size]: nextValue }));
+    if (nextValue > 0) {
+      setValidationErrors((current) => ({ ...current, sizes: "" }));
+    }
+  }
+
+  function handlePrintLocationChange(location) {
+    setPrintLocations((current) => (
+      current.includes(location)
+        ? current.filter((item) => item !== location)
+        : [...current, location]
+    ));
+    setValidationErrors((errors) => ({ ...errors, printLocations: "" }));
+  }
 
   function handleReview(event) {
     event.preventDefault();
-    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const nextErrors = {
+      sizes: totalQuantity > 0 ? "" : "Enter a quantity for at least one size.",
+      printLocations: printLocations.length > 0 ? "" : "Select at least one print location.",
+    };
+
+    setValidationErrors(nextErrors);
+
+    if (nextErrors.sizes || nextErrors.printLocations) {
+      const targetId = nextErrors.sizes ? "size-quantities" : "print-locations";
+      document.getElementById(targetId)?.focus();
+      return;
+    }
+
+    const data = {
+      ...Object.fromEntries(new FormData(event.currentTarget)),
+      sizeQuantities,
+      totalQuantity,
+      printLocations,
+    };
     setDraft(data);
     setStatus({ type: "idle", message: "" });
     setStep("review");
@@ -528,6 +608,9 @@ function CustomOrderForm() {
   function startAnotherRequest() {
     setDraft(null);
     setStatus({ type: "idle", message: "" });
+    setSizeQuantities(createEmptySizeQuantities());
+    setPrintLocations([]);
+    setValidationErrors({ sizes: "", printLocations: "" });
     setStep("form");
   }
 
@@ -536,7 +619,11 @@ function CustomOrderForm() {
     ["Email", draft.email],
     ["Phone", draft.phone || "Not provided"],
     ["Project type", draft.projectType],
-    ["Estimated quantity", draft.quantity || "Not specified"],
+    ["Apparel type", draft.apparelType],
+    ["Shirt color(s)", draft.shirtColors],
+    ["Sizes and quantities", formatSizeQuantities(draft.sizeQuantities)],
+    ["Total pieces", draft.totalQuantity],
+    ["Print locations", draft.printLocations.join(", ")],
     ["Needed by", draft.deadline
       ? new Date(`${draft.deadline}T00:00:00`).toLocaleDateString("en-US", {
           month: "long",
@@ -599,16 +686,52 @@ function CustomOrderForm() {
   if (step === "sent") {
     return (
       <section className="quote-form quote-confirmation" aria-labelledby="quote-sent-title" role="status" aria-live="polite">
-        <div className="confirmation-mark">Sent</div>
-        <p className="review-step">Request delivered</p>
-        <h3 id="quote-sent-title">Your quote request was sent.</h3>
-        <p>
-          RJ Creative Group received your custom apparel request in the quote dashboard. We will review the details and follow up with next steps.
-        </p>
-        <p className="confirmation-note">You can close this page. There is nothing else you need to submit.</p>
-        <button className="button button-outline" type="button" onClick={startAnotherRequest}>
-          Send another request
-        </button>
+        <div className="confirmation-hero">
+          <div className="confirmation-check"><ConfirmationIcon type="check" /></div>
+          <p className="review-step">Request delivered</p>
+          <h3 id="quote-sent-title">Quote request received</h3>
+          <p>
+            Thanks, we have your request. RJ Creative Group will follow up with next steps within one business day.
+          </p>
+        </div>
+
+        <dl className="confirmation-summary">
+          <div>
+            <dt>Status</dt>
+            <dd>Delivered</dd>
+          </div>
+          <div>
+            <dt>Service</dt>
+            <dd>Custom apparel</dd>
+          </div>
+        </dl>
+
+        <div className="confirmation-next">
+          <h4>What happens next</h4>
+          <ol>
+            <li>
+              <span className="confirmation-step-icon"><ConfirmationIcon type="email" /></span>
+              <div><strong>We review your request</strong><p>Typically within one business day.</p></div>
+            </li>
+            <li>
+              <span className="confirmation-step-icon"><ConfirmationIcon type="document" /></span>
+              <div><strong>We prepare a tailored quote</strong><p>You receive clear pricing, production details, and timing.</p></div>
+            </li>
+            <li>
+              <span className="confirmation-step-icon"><ConfirmationIcon type="payment" /></span>
+              <div><strong>Approve and pay securely</strong><p>Your invoice will include the secure payment instructions.</p></div>
+            </li>
+          </ol>
+        </div>
+
+        <p className="confirmation-note">Response times are best effort and may vary with order volume.</p>
+        <div className="confirmation-actions">
+          <a className="button button-accent" href={`mailto:${siteConfig.contactEmail}`}>Contact us</a>
+          <a className="button button-outline" href="#top">Back to home</a>
+          <button className="confirmation-another" type="button" onClick={startAnotherRequest}>
+            Submit another request
+          </button>
+        </div>
       </section>
     );
   }
@@ -617,11 +740,11 @@ function CustomOrderForm() {
     <form className="quote-form" onSubmit={handleReview}>
       <div className="field-row">
         <label>
-          Name
+          <span>Name <RequiredMark /></span>
           <input name="name" type="text" autoComplete="name" defaultValue={draft?.name || ""} required />
         </label>
         <label>
-          Email
+          <span>Email <RequiredMark /></span>
           <input name="email" type="email" autoComplete="email" defaultValue={draft?.email || ""} required />
         </label>
       </div>
@@ -632,7 +755,7 @@ function CustomOrderForm() {
           <input name="phone" type="tel" autoComplete="tel" placeholder="Optional" defaultValue={draft?.phone || ""} />
         </label>
         <label>
-          Project type
+          <span>Project type <RequiredMark /></span>
           <select name="projectType" defaultValue={draft?.projectType || ""} required>
             <option value="" disabled>Select one</option>
             <option>One personalized item</option>
@@ -647,18 +770,112 @@ function CustomOrderForm() {
 
       <div className="field-row">
         <label>
-          Estimated quantity
-          <input name="quantity" type="number" min="1" inputMode="numeric" placeholder="Optional" defaultValue={draft?.quantity || ""} />
-        </label>
-        <label>
           Needed by
           <input name="deadline" type="date" defaultValue={draft?.deadline || ""} />
         </label>
       </div>
 
+      <section className="quote-form-section" aria-labelledby="apparel-details-title">
+        <div className="quote-section-heading">
+          <p className="review-step">Order specifications</p>
+          <h3 id="apparel-details-title">Custom apparel details</h3>
+        </div>
+
+        <div className="field-row">
+          <label>
+            <span>Type of apparel <RequiredMark /></span>
+            <select name="apparelType" defaultValue={draft?.apparelType || ""} required>
+              <option value="" disabled>Select type</option>
+              <option>Crew neck</option>
+              <option>V-neck</option>
+              <option>Hoodie</option>
+            </select>
+          </label>
+          <label>
+            <span>Shirt color(s) <RequiredMark /></span>
+            <input
+              name="shirtColors"
+              type="text"
+              placeholder="Black, white, navy"
+              defaultValue={draft?.shirtColors || ""}
+              required
+            />
+          </label>
+        </div>
+
+        <fieldset
+          className="quote-fieldset"
+          id="size-quantities"
+          tabIndex="-1"
+          aria-describedby={`size-helper${validationErrors.sizes ? " size-error" : ""}`}
+          aria-invalid={Boolean(validationErrors.sizes)}
+        >
+          <legend>Sizes and quantities <RequiredMark /></legend>
+          <p className="field-helper" id="size-helper">
+            Enter how many items you need in each size. The total calculates automatically.
+          </p>
+          <div className="size-quantity-grid">
+            {APPAREL_SIZES.map((size) => (
+              <label className="size-quantity-field" key={size}>
+                <span>{size}</span>
+                <input
+                  name={`size_${size}`}
+                  type="number"
+                  min="0"
+                  max="999"
+                  inputMode="numeric"
+                  value={sizeQuantities[size]}
+                  onChange={(event) => handleSizeChange(size, event.target.value)}
+                  aria-label={`${size} quantity`}
+                />
+              </label>
+            ))}
+          </div>
+          <p className="size-total" aria-live="polite">
+            Total: {totalQuantity} {totalQuantity === 1 ? "piece" : "pieces"}
+          </p>
+          <p className="field-helper">3XL and up incur an added materials charge.</p>
+          {validationErrors.sizes && (
+            <p className="field-error" id="size-error" role="alert">{validationErrors.sizes}</p>
+          )}
+        </fieldset>
+
+        <fieldset
+          className="quote-fieldset"
+          id="print-locations"
+          tabIndex="-1"
+          aria-describedby={validationErrors.printLocations ? "print-location-error" : undefined}
+          aria-invalid={Boolean(validationErrors.printLocations)}
+        >
+          <legend>Print locations <RequiredMark /></legend>
+          <div className="print-location-grid">
+            {PRINT_LOCATIONS.map((location) => {
+              const isSelected = printLocations.includes(location);
+              return (
+                <label className={`print-location-option${isSelected ? " is-selected" : ""}`} key={location}>
+                  <input
+                    type="checkbox"
+                    name="printLocation"
+                    value={location}
+                    checked={isSelected}
+                    onChange={() => handlePrintLocationChange(location)}
+                  />
+                  <span>{location}</span>
+                </label>
+              );
+            })}
+          </div>
+          {validationErrors.printLocations && (
+            <p className="field-error" id="print-location-error" role="alert">
+              {validationErrors.printLocations}
+            </p>
+          )}
+        </fieldset>
+      </section>
+
       <label>
-        Tell us what you want to make
-        <textarea name="details" rows="5" minLength="10" required defaultValue={draft?.details || ""} placeholder="Product type, colors, sizes, artwork, occasion, and anything else that matters." />
+        <span>Tell us what you want to make <RequiredMark /></span>
+        <textarea name="details" rows="5" minLength="10" required defaultValue={draft?.details || ""} placeholder="Artwork, occasion, wording, names, inspiration, and anything else that matters." />
       </label>
 
       <label className="honeypot-field" aria-hidden="true">

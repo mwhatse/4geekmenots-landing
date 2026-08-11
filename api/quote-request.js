@@ -4,6 +4,9 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const MAX_DETAILS_LENGTH = 5000;
+const APPAREL_TYPES = new Set(["Crew neck", "V-neck", "Hoodie"]);
+const APPAREL_SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
+const PRINT_LOCATIONS = new Set(["Front", "Back", "Left sleeve", "Right sleeve"]);
 
 function sendJson(response, status, body) {
   response.setHeader("Cache-Control", "no-store");
@@ -26,6 +29,30 @@ function cleanText(value, maxLength = 240) {
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function cleanSizeQuantities(value) {
+  const submittedSizes = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+
+  return Object.fromEntries(
+    APPAREL_SIZES.map((size) => {
+      const quantity = Number(submittedSizes[size]);
+      const cleanQuantity = Number.isFinite(quantity)
+        ? Math.min(999, Math.max(0, Math.floor(quantity)))
+        : 0;
+      return [size, cleanQuantity];
+    }),
+  );
+}
+
+function cleanPrintLocations(value) {
+  if (!Array.isArray(value)) return [];
+
+  return [...new Set(
+    value
+      .map((location) => cleanText(location, 40))
+      .filter((location) => PRINT_LOCATIONS.has(location)),
+  )];
 }
 
 export default async function handler(request, response) {
@@ -56,13 +83,26 @@ export default async function handler(request, response) {
   const email = cleanText(body.email, 254).toLowerCase();
   const phone = cleanText(body.phone, 40);
   const projectType = cleanText(body.projectType, 120);
-  const quantity = cleanText(body.quantity, 20);
+  const apparelType = cleanText(body.apparelType, 40);
+  const shirtColors = cleanText(body.shirtColors, 240);
+  const sizeQuantities = cleanSizeQuantities(body.sizeQuantities);
+  const totalQuantity = APPAREL_SIZES.reduce(
+    (total, size) => total + sizeQuantities[size],
+    0,
+  );
+  const printLocations = cleanPrintLocations(body.printLocations);
   const deadline = cleanText(body.deadline, 20);
   const details = cleanText(body.details, MAX_DETAILS_LENGTH);
 
   if (name.length < 2 || !isValidEmail(email) || !projectType || details.length < 10) {
     return sendJson(response, 400, {
       error: "Please provide your name, a valid email, project type, and project details.",
+    });
+  }
+
+  if (!APPAREL_TYPES.has(apparelType) || !shirtColors || totalQuantity < 1 || printLocations.length < 1) {
+    return sendJson(response, 400, {
+      error: "Please choose an apparel type, add shirt colors and sizes, and select at least one print location.",
     });
   }
 
@@ -86,11 +126,19 @@ export default async function handler(request, response) {
     specific_deadline: deadline || null,
     deposit_acknowledged: false,
     refund_acknowledged: false,
-    shirt_quantity: quantity || null,
+    shirt_quantity: totalQuantity,
     design_description: details,
     additional_notes: [
       "Source: 4GeekMeNot Apparel (4geekmenot.com)",
       `Project type: ${projectType}`,
+      `Apparel type: ${apparelType}`,
+      `Shirt color(s): ${shirtColors}`,
+      `Sizes and quantities: ${APPAREL_SIZES
+        .filter((size) => sizeQuantities[size] > 0)
+        .map((size) => `${size}: ${sizeQuantities[size]}`)
+        .join(", ")}`,
+      `Total pieces: ${totalQuantity}`,
+      `Print locations: ${printLocations.join(", ")}`,
       "Submitted directly through the 4GeekMeNot storefront.",
     ].join("\n"),
     needs_shipping: false,
