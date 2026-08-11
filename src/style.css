@@ -15,6 +15,10 @@
   --rj-navy: #000021;
   --rj-navy-soft: #122844;
   --rj-cool-gray: #d7dde4;
+  --complementary: #ffffde;
+  --complementary-ink: #0a1a2f;
+  --complementary-muted: #42556c;
+  --complementary-line: rgba(10, 26, 47, 0.28);
   --danger: #ff7d73;
   --radius: 16px;
   --radius-small: 10px;
@@ -402,11 +406,11 @@ p {
   gap: 14px;
   min-height: min(640px, 70dvh);
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--complementary-line);
   border-radius: var(--radius);
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent 40%),
-    var(--surface);
+    linear-gradient(145deg, rgba(255, 255, 255, 0.52), transparent 40%),
+    var(--complementary);
   padding: 14px;
   box-shadow: var(--shadow);
 }
@@ -419,7 +423,7 @@ p {
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--complementary-line);
   border-radius: var(--radius-small);
   background: var(--page);
   margin: 0;
@@ -555,12 +559,12 @@ p {
   margin: 0;
   padding: 13px 15px 15px;
   border-top: 3px solid transparent;
-  background: var(--page-soft);
+  background: var(--complementary);
 }
 
 .hero-product figcaption strong {
   overflow: hidden;
-  color: var(--ink);
+  color: var(--complementary-ink);
   font-size: 0.86rem;
   font-weight: 850;
   letter-spacing: -0.02em;
@@ -574,7 +578,7 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: var(--subtle);
+  color: var(--complementary-muted);
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -656,8 +660,21 @@ p {
   align-items: center;
   gap: 28px;
   padding: clamp(28px, 4vw, 58px);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid var(--complementary-line);
+  background: var(--complementary);
+}
+
+.path-shop h3,
+.path-shop .text-link {
+  color: var(--complementary-ink);
+}
+
+.path-shop p {
+  color: var(--complementary-muted);
+}
+
+.path-shop .text-link:hover {
+  color: #244f7e;
 }
 
 .path-shop picture {
@@ -1427,10 +1444,10 @@ p {
 .quote-form {
   display: grid;
   gap: 19px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--complementary-line);
   border-radius: var(--radius);
   padding: clamp(26px, 4vw, 48px);
-  background: var(--surface);
+  background: var(--complementary);
   box-shadow: var(--shadow);
 }
 
@@ -1443,7 +1460,7 @@ p {
 .quote-form label {
   display: grid;
   gap: 8px;
-  color: var(--ink);
+  color: var(--complementary-ink);
   font-size: 0.84rem;
   font-weight: 800;
 }
@@ -1504,32 +1521,35 @@ p {
 .form-note,
 .form-status {
   margin-bottom: 0;
+  color: var(--complementary-muted);
   font-size: 0.8rem;
 }
 
 .form-status {
-  color: var(--accent);
+  color: #244f7e;
   line-height: 1.5;
 }
 
 .form-status-error {
-  color: var(--danger);
+  color: #9b1c1c;
 }
 
 .review-heading h3,
 .quote-confirmation h3 {
   margin-bottom: 10px;
+  color: var(--complementary-ink);
   font-size: clamp(1.55rem, 3vw, 2.35rem);
 }
 
 .review-heading > p:last-child,
 .quote-confirmation > p {
   max-width: 42rem;
+  color: var(--complementary-muted);
 }
 
 .review-step {
   margin-bottom: 8px;
-  color: var(--accent);
+  color: #244f7e;
   font-size: 0.75rem;
   font-weight: 850;
   letter-spacing: 0.08em;
@@ -1540,13 +1560,13 @@ p {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 4px 0 0;
-  border-top: 1px solid var(--line-strong);
+  border-top: 1px solid var(--complementary-line);
 }
 
 .review-list > div {
   min-width: 0;
   padding: 17px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--complementary-line);
 }
 
 .review-list > div:nth-child(odd):not(.review-details) {
@@ -1555,12 +1575,12 @@ p {
 
 .review-list > div:nth-child(even):not(.review-details) {
   padding-left: 20px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--complementary-line);
 }
 
 .review-list dt {
   margin-bottom: 5px;
-  color: var(--muted);
+  color: var(--complementary-muted);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -1570,7 +1590,7 @@ p {
 .review-list dd {
   margin: 0;
   overflow-wrap: anywhere;
-  color: var(--ink);
+  color: var(--complementary-ink);
   font-size: 0.94rem;
   line-height: 1.55;
 }
@@ -1604,9 +1624,21 @@ p {
 
 .confirmation-note {
   padding-top: 16px;
-  border-top: 1px solid var(--line);
-  color: var(--ink);
+  border-top: 1px solid var(--complementary-line);
+  color: var(--complementary-ink);
   font-weight: 750;
+}
+
+.quote-form .button-outline {
+  border-color: var(--complementary-ink);
+  background: transparent;
+  color: var(--complementary-ink);
+}
+
+.quote-form .button-outline:hover {
+  border-color: var(--complementary-ink);
+  background: var(--complementary-ink);
+  color: var(--complementary);
 }
 
 .process-section {
