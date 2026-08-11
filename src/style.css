@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  --page: #0a1a2f;
+  --page: #000021;
   --page-soft: #102844;
   --surface: #153250;
   --surface-raised: #1a3a5e;
@@ -12,7 +12,7 @@
   --accent: #f6c10a;
   --accent-strong: #ffd64c;
   --accent-ink: #10110d;
-  --rj-navy: #0a1a2f;
+  --rj-navy: #000021;
   --rj-navy-soft: #122844;
   --rj-cool-gray: #d7dde4;
   --danger: #ff7d73;
@@ -425,6 +425,39 @@ p {
   margin: 0;
 }
 
+.hero-product::before,
+.fey-card::after,
+.new-drop-card::after,
+.product-card::after {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    120deg,
+    var(--accent) 0%,
+    #7cb1e7 24%,
+    var(--rj-cool-gray) 48%,
+    var(--surface-raised) 72%,
+    var(--accent) 100%
+  );
+  background-position: 0% 50%;
+  background-size: 300% 300%;
+  content: "";
+  opacity: 0.62;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
 .hero-product::after,
 .fey-card::before,
 .new-drop-card::before,
@@ -794,6 +827,7 @@ p {
   --spotlight-x: 50%;
   --spotlight-y: 0%;
   position: absolute;
+  isolation: isolate;
   top: 50%;
   left: 50%;
   width: clamp(238px, 24vw, 292px);
@@ -811,6 +845,25 @@ p {
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transform-origin: center;
   will-change: transform;
+}
+
+@keyframes card-gradient-flow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-product-main::before,
+  .fey-card.is-active::after,
+  .new-drop-card:first-child::after {
+    animation: card-gradient-flow 7s ease-in-out infinite;
+  }
 }
 
 .fey-card.is-active {
@@ -1037,6 +1090,17 @@ p {
     opacity: 1;
   }
 
+  .hero-product:hover::before,
+  .hero-product:focus-within::before,
+  .fey-card:hover::after,
+  .fey-card:focus-within::after,
+  .new-drop-card:hover::after,
+  .new-drop-card:focus-within::after,
+  .product-card:hover::after,
+  .product-card:focus-within::after {
+    opacity: 1;
+  }
+
   .new-drop-card:hover {
     border-color: rgba(246, 193, 10, 0.62);
     box-shadow:
@@ -1047,6 +1111,19 @@ p {
 
   .new-drop-card:hover img {
     transform: scale(1.025);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hero-product:hover::before,
+  .hero-product:focus-within::before,
+  .fey-card:hover::after,
+  .fey-card:focus-within::after,
+  .new-drop-card:hover::after,
+  .new-drop-card:focus-within::after,
+  .product-card:hover::after,
+  .product-card:focus-within::after {
+    animation: card-gradient-flow 4.5s ease-in-out infinite;
   }
 }
 
